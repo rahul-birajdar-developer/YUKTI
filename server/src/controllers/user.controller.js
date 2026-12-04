@@ -6,6 +6,16 @@ import { User } from "../models/user.model.js";
 
 const registerUser = asyncHandler(async (req, res) => {
 
+    // Steps for registering a new user:
+    // step 1: Get user details from request body from frontend
+    // step 2: Validate required fields
+    // step 3: Validate password length
+    // step 4: Normalize email and username
+    // step 5: Check whether user already exists
+    // step 6: Create new user
+    // step 7: Fetch user without sensitive fields
+    // step 8: Send success response
+
     // 1. Get user details from request body
     const { fullName, userName, email, password } = req.body;
 

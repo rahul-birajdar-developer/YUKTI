@@ -52,6 +52,11 @@ app.use(express.static("public"));
  */
 app.use(cookieParser());
 
+// Import Routes 
+
+import userRoute from "./routes/user.route.js";
+
+app.use("/api/user", userRoute);
+
 // Export the app so server.js can configure and start it.
 export default app;
-    
