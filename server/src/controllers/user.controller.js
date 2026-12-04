@@ -5,7 +5,6 @@ import ApiResponse from "../utils/apiResponceHandling.js";
 import { User } from "../models/user.model.js";
 
 const registerUser = asyncHandler(async (req, res) => {
-
     // Steps for registering a new user:
     // step 1: Get user details from request body from frontend
     // step 2: Validate required fields
