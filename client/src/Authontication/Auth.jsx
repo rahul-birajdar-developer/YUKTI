@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import styles from "./Auth.module.css";
+import API from "../api/api.js";
 
 function Auth() {
     const [activeTab, setActiveTab] = useState("login");
@@ -15,7 +16,7 @@ function Auth() {
 
     const isLogin = activeTab === "login";
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         // Backend authentication will be connected here.
@@ -40,7 +41,22 @@ function Auth() {
             alert("Please enter a password.");
             return;
         }
-        console.log(isLogin ? "Login submitted" : "Signup submitted");
+
+        try {
+            const res = await API.post("/register", {
+                fullName: formData.fullName,
+                username: formData.username,
+                email: formData.email,
+                password: formData.password
+            })
+            console.log("Registration Success:", res.data);
+
+        } catch (error) {
+            console.log(
+                "Something Wrong:",
+                error.response?.data?.message || error.message
+            );
+        }
     };
 
     return (
