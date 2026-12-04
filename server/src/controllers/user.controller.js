@@ -45,7 +45,7 @@ const registerUser = asyncHandler(async (req, res) => {
         ]
     });
 
-    if (!userExist) {
+    if (userExist) {
         throw new ApiError(409, "Email or username already exists!");
     }
 
