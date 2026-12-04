@@ -43,13 +43,23 @@ function Auth() {
         }
 
         try {
-            const res = await API.post("/register", {
-                fullName: formData.fullName,
-                username: formData.username,
-                email: formData.email,
-                password: formData.password
-            })
-            console.log("Registration Success:", res.data);
+            if (isLogin) {
+                // Login API call
+                const response = await API.post("/login", {
+                    email: formData.email,
+                    password: formData.password,
+                });
+                console.log("Login Successful:", response.data);
+            } else {
+                // Registration API call
+                const res = await API.post("/register", {
+                    fullName: formData.fullName,
+                    username: formData.username,
+                    email: formData.email,
+                    password: formData.password
+                })
+                console.log("Registration Success:", res.data);
+            }
 
         } catch (error) {
             console.log(
