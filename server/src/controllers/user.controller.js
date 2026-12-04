@@ -17,6 +17,11 @@ const registerUser = asyncHandler(async (req, res) => {
 
     // 1. Get user details from request body
     const { fullName, userName, email, password } = req.body;
+    console.log("Full Name : ", fullName);
+    console.log("User Name : ", userName);
+    console.log("Email : ", email);
+    console.log("Password : ", password);
+
 
     // 2. Validate required fields
     if (!fullName || !userName || !email || !password) {
@@ -40,7 +45,7 @@ const registerUser = asyncHandler(async (req, res) => {
         ]
     });
 
-    if (userExist) {
+    if (!userExist) {
         throw new ApiError(409, "Email or username already exists!");
     }
 
@@ -68,6 +73,21 @@ const registerUser = asyncHandler(async (req, res) => {
             "Account created successfully!"
         )
     );
+    console.log("Account Created : ", createdUser);
 });
+
+// const loginUser = asyncHandler(async (req, res) => {
+//     const { email, password } = req.body;
+
+//     if (!email) {
+//         throw new ApiError(400, "Please enter the email !!");
+//     }
+
+//     if (!password) {
+//         throw new ApiError(400, "Please enter the password !!");
+//     }
+
+//     if()
+// })
 
 export { registerUser };
