@@ -1,8 +1,8 @@
 import axios from "axios";
 
-
+const API_URL = import.meta.env.VITE_API_URL;
 const API = axios.create({
-    baseURL: "https://yukti-1-zx80.onrender.com/api/users",
+    baseURL: `${API_URL}/api/users`,
     withCredentials: true,
     headers: {
         "Content-Type": "application/json"
