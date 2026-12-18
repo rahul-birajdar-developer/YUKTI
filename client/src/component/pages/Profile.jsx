@@ -2,236 +2,527 @@
 import { useState } from "react";
 import styles from "../styles/Profile.module.css";
 
-function Profile() {
-    const [profile, setProfile] = useState({
-        username: "rahul_dev",
-        name: "Rahul Birajadar",
-        email: "rahul@example.com",
-        college: "Sangameshwar College",
-        skillLevel: "Beginner",
-        preferredLanguages: ["JavaScript", "Python"],
-        bio: "Learning, building and improving every day.",
-    });
+const LANGUAGES = ["JavaScript", "Python", "Java", "C", "C++"];
 
+const INITIAL_PROFILE = {
+    username: "rahul_dev",
+    name: "Rahul Birajadar",
+    email: "rahul@example.com",
+    college: "Sangameshwar College",
+    skillLevel: "Beginner",
+    preferredLanguages: ["JavaScript", "Python"],
+    bio: "Learning, building and improving every day.",
+    interests: ["Web Development", "Open Source"],
+    availability: "Open to collaborate",
+};
+
+const DEMO_PROJECTS = [
+    {
+        name: "Campus Connect",
+        category: "Web Development",
+        description: "A platform to connect students and share opportunities.",
+        status: "In progress",
+        initials: "CC",
+    },
+    {
+        name: "Skill Exchange",
+        category: "Collaborative Learning",
+        description: "Helping students learn and grow through teamwork.",
+        status: "Planning",
+        initials: "SE",
+    },
+];
+
+const INTERESTS = [
+    "Web Development",
+    "App Development",
+    "UI/UX Design",
+    "AI / ML",
+    "Open Source",
+    "Problem Solving",
+];
+
+function Profile() {
+    const [profile, setProfile] = useState(INITIAL_PROFILE);
+    const [originalProfile, setOriginalProfile] = useState(INITIAL_PROFILE);
     const [isEditing, setIsEditing] = useState(false);
     const [message, setMessage] = useState("");
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+    const initials =
+        profile.name
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "YU";
 
-        setProfile((prev) => ({
-            ...prev,
+    const updateField = (event) => {
+        const { name, value } = event.target;
+
+        setProfile((previous) => ({
+            ...previous,
             [name]: value,
         }));
     };
 
-    const handleLanguageChange = (language) => {
-        setProfile((prev) => ({
-            ...prev,
-            preferredLanguages: prev.preferredLanguages.includes(language)
-                ? prev.preferredLanguages.filter((item) => item !== language)
-                : [...prev.preferredLanguages, language],
+    const toggleItem = (field, item) => {
+        setProfile((previous) => ({
+            ...previous,
+            [field]: previous[field].includes(item)
+                ? previous[field].filter((value) => value !== item)
+                : [...previous[field], item],
         }));
     };
 
-    const handleSave = (e) => {
-        e.preventDefault();
-
-        // Frontend demonstration only.
-        // Later, send updated profile to PUT /api/users/profile.
-
-        setIsEditing(false);
-        setMessage("Profile changes saved locally.");
-
-        setTimeout(() => setMessage(""), 3000);
+    const startEditing = () => {
+        setOriginalProfile({
+            ...profile,
+            preferredLanguages: [...profile.preferredLanguages],
+            interests: [...profile.interests],
+        });
+        setIsEditing(true);
+        setMessage("");
     };
 
-    const initials = profile.name
-        .split(" ")
-        .map((word) => word[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
+    const cancelEditing = () => {
+        setProfile(originalProfile);
+        setIsEditing(false);
+        setMessage("");
+    };
+
+    const saveProfile = (event) => {
+        event.preventDefault();
+
+        // Demo only: connect your PUT /api/users/profile endpoint here.
+        setOriginalProfile({
+            ...profile,
+            preferredLanguages: [...profile.preferredLanguages],
+            interests: [...profile.interests],
+        });
+
+        setIsEditing(false);
+        setMessage("Your collaborator profile has been updated.");
+
+        window.setTimeout(() => setMessage(""), 3000);
+    };
 
     return (
-        <div className={styles.profilePage}>
-
-            <div className={styles.pageHeader}>
+        <main className={styles.page}>
+            <header className={styles.header}>
                 <div>
-                    <h1>My Profile</h1>
-                    <p>Manage your personal information and coding preferences.</p>
+                    <div className={styles.breadcrumb}>
+                        <span>YUKTI</span>
+                        <span>/</span>
+                        <span>MY WORKSPACE</span>
+                    </div>
+
+                    <h1>My profile</h1>
+                    <p>
+                        Show your strengths. Find your people. Build something
+                        meaningful together.
+                    </p>
                 </div>
 
-                <button
-                    className={styles.editButton}
-                    onClick={() => {
-                        setIsEditing(!isEditing);
-                        setMessage("");
-                    }}
-                >
-                    {isEditing ? "Cancel" : "Edit Profile"}
-                </button>
-            </div>
+                {!isEditing && (
+                    <button
+                        type="button"
+                        className={styles.primaryButton}
+                        onClick={startEditing}
+                    >
+                        <span aria-hidden="true">✎</span>
+                        Edit profile
+                    </button>
+                )}
+            </header>
 
             {message && (
-                <div className={styles.successMessage}>
+                <div className={styles.successMessage} role="status">
+                    <span>✓</span>
                     {message}
                 </div>
             )}
 
-            <form onSubmit={handleSave}>
+            <form onSubmit={saveProfile}>
+                <section className={styles.hero}>
+                    <div className={styles.heroPattern} />
 
-                <section className={styles.profileCard}>
-                    <div className={styles.profileTop}>
+                    <div className={styles.heroIdentity}>
                         <div className={styles.avatar}>
-                            {initials || "YU"}
+                            {initials}
+                            <span className={styles.avatarCheck}>✓</span>
                         </div>
 
-                        <div className={styles.profileIdentity}>
-                            <h2>{profile.name}</h2>
-                            <p>@{profile.username}</p>
-                            <span className={styles.skillBadge}>
-                                {profile.skillLevel}
+                        <div className={styles.heroText}>
+                            <span className={styles.memberLabel}>
+                                YUKTI COLLABORATOR
                             </span>
+                            <h2>{profile.name || "Your name"}</h2>
+                            <p>
+                                @{profile.username || "username"}
+                                <span className={styles.heroDot}>•</span>
+                                {profile.college || "Add your institution"}
+                            </p>
+
+                            <div className={styles.heroTags}>
+                                <span className={styles.levelTag}>
+                                    {profile.skillLevel}
+                                </span>
+                                <span className={styles.availabilityTag}>
+                                    <span />
+                                    {profile.availability}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className={styles.divider}></div>
-
-                    <h3>Personal Information</h3>
-
-                    <div className={styles.formGrid}>
-
-                        <div className={styles.formGroup}>
-                            <label>Username</label>
-                            <input
-                                name="username"
-                                value={profile.username}
-                                onChange={handleChange}
-                                disabled={!isEditing}
-                                required
-                            />
-                        </div>
-
-                        <div className={styles.formGroup}>
-                            <label>Full Name</label>
-                            <input
-                                name="name"
-                                value={profile.name}
-                                onChange={handleChange}
-                                disabled={!isEditing}
-                                required
-                            />
-                        </div>
-
-                        <div className={styles.formGroup}>
-                            <label>Email Address</label>
-                            <input
-                                type="email"
-                                name="email"
-                                value={profile.email}
-                                onChange={handleChange}
-                                disabled={!isEditing}
-                                required
-                            />
-                        </div>
-
-                        <div className={styles.formGroup}>
-                            <label>College</label>
-                            <input
-                                name="college"
-                                value={profile.college}
-                                onChange={handleChange}
-                                disabled={!isEditing}
-                                placeholder="Enter your college"
-                            />
-                        </div>
-
-                    </div>
-
-                    <div className={styles.divider}></div>
-
-                    <h3>About Me</h3>
-
-                    <div className={styles.formGroup}>
-                        <label>Short Bio</label>
-                        <textarea
-                            name="bio"
-                            value={profile.bio}
-                            onChange={handleChange}
-                            disabled={!isEditing}
-                            rows={3}
-                            maxLength={250}
-                            placeholder="Tell us about yourself"
-                        />
-                    </div>
-
-                    <div className={styles.divider}></div>
-
-                    <h3>Coding Preferences</h3>
-
-                    <div className={styles.formGroup}>
-                        <label>Skill Level</label>
-
-                        <select
-                            name="skillLevel"
-                            value={profile.skillLevel}
-                            onChange={handleChange}
-                            disabled={!isEditing}
-                        >
-                            <option value="Beginner">Beginner</option>
-                            <option value="Intermediate">Intermediate</option>
-                            <option value="Advanced">Advanced</option>
-                        </select>
-                    </div>
-
-                    <div className={styles.formGroup}>
-                        <label>Preferred Programming Languages</label>
-
-                        <div className={styles.languageList}>
-                            {["JavaScript", "Python", "Java", "C", "C++"].map(
-                                (language) => (
-                                    <label
-                                        key={language}
-                                        className={styles.languageOption}
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={profile.preferredLanguages.includes(language)}
-                                            disabled={!isEditing}
-                                            onChange={() =>
-                                                handleLanguageChange(language)
-                                            }
-                                        />
-                                        {language}
-                                    </label>
-                                )
-                            )}
+                    <div className={styles.heroMessage}>
+                        <span className={styles.heroMessageIcon}>✳</span>
+                        <div>
+                            <strong>Great things happen together.</strong>
+                            <p>
+                                Let others know what you can contribute.
+                            </p>
                         </div>
                     </div>
-
-                    {isEditing && (
-                        <div className={styles.actions}>
-                            <button
-                                type="button"
-                                className={styles.cancelButton}
-                                onClick={() => setIsEditing(false)}
-                            >
-                                Cancel
-                            </button>
-
-                            <button
-                                type="submit"
-                                className={styles.saveButton}
-                            >
-                                Save Changes
-                            </button>
-                        </div>
-                    )}
-
                 </section>
+
+                <div className={styles.workspace}>
+                    <div className={styles.mainColumn}>
+                        <section className={styles.panel}>
+                            <div className={styles.panelHeader}>
+                                <div className={styles.panelTitle}>
+                                    <span className={styles.panelIcon}>01</span>
+                                    <div>
+                                        <h3>Personal information</h3>
+                                        <p>Basic details about you.</p>
+                                    </div>
+                                </div>
+                                <span className={styles.sectionLabel}>
+                                    YOUR DETAILS
+                                </span>
+                            </div>
+
+                            <div className={styles.fieldGrid}>
+                                <div className={styles.field}>
+                                    <label htmlFor="name">Full name</label>
+                                    <input
+                                        id="name"
+                                        name="name"
+                                        value={profile.name}
+                                        onChange={updateField}
+                                        disabled={!isEditing}
+                                        required
+                                        maxLength={80}
+                                        autoComplete="name"
+                                    />
+                                </div>
+
+                                <div className={styles.field}>
+                                    <label htmlFor="username">Username</label>
+                                    <input
+                                        id="username"
+                                        name="username"
+                                        value={profile.username}
+                                        onChange={updateField}
+                                        disabled={!isEditing}
+                                        required
+                                        maxLength={30}
+                                        autoComplete="username"
+                                    />
+                                </div>
+
+                                <div className={styles.field}>
+                                    <label htmlFor="email">Email address</label>
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        value={profile.email}
+                                        onChange={updateField}
+                                        disabled={!isEditing}
+                                        required
+                                        autoComplete="email"
+                                    />
+                                </div>
+
+                                <div className={styles.field}>
+                                    <label htmlFor="college">
+                                        College / institution
+                                    </label>
+                                    <input
+                                        id="college"
+                                        name="college"
+                                        value={profile.college}
+                                        onChange={updateField}
+                                        disabled={!isEditing}
+                                        maxLength={120}
+                                        placeholder="Your college or institution"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className={styles.bioField}>
+                                <label htmlFor="bio">About me</label>
+                                <textarea
+                                    id="bio"
+                                    name="bio"
+                                    value={profile.bio}
+                                    onChange={updateField}
+                                    disabled={!isEditing}
+                                    maxLength={250}
+                                    rows={3}
+                                    placeholder="What are you passionate about?"
+                                />
+                                {isEditing && (
+                                    <span className={styles.characterCount}>
+                                        {profile.bio.length}/250
+                                    </span>
+                                )}
+                            </div>
+                        </section>
+
+                        <section className={styles.panel}>
+                            <div className={styles.panelHeader}>
+                                <div className={styles.panelTitle}>
+                                    <span className={styles.panelIcon}>02</span>
+                                    <div>
+                                        <h3>Skills & interests</h3>
+                                        <p>
+                                            Help teammates discover your strengths.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={styles.field}>
+                                <label htmlFor="skillLevel">Experience level</label>
+                                <select
+                                    id="skillLevel"
+                                    name="skillLevel"
+                                    value={profile.skillLevel}
+                                    onChange={updateField}
+                                    disabled={!isEditing}
+                                >
+                                    <option value="Beginner">Beginner</option>
+                                    <option value="Intermediate">
+                                        Intermediate
+                                    </option>
+                                    <option value="Advanced">Advanced</option>
+                                </select>
+                            </div>
+
+                            <div className={styles.chipGroup}>
+                                <div className={styles.chipHeading}>
+                                    <label>Programming languages</label>
+                                    <span>Select your skills</span>
+                                </div>
+
+                                <div className={styles.chips}>
+                                    {LANGUAGES.map((language) => {
+                                        const selected =
+                                            profile.preferredLanguages.includes(
+                                                language
+                                            );
+
+                                        return (
+                                            <label
+                                                key={language}
+                                                className={`${styles.chip} ${selected ? styles.chipSelected : ""
+                                                    } ${!isEditing ? styles.chipDisabled : ""}`}
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selected}
+                                                    disabled={!isEditing}
+                                                    onChange={() =>
+                                                        toggleItem(
+                                                            "preferredLanguages",
+                                                            language
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    {selected ? "✓" : "+"}
+                                                </span>
+                                                {language}
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className={styles.chipGroup}>
+                                <div className={styles.chipHeading}>
+                                    <label>Areas of interest</label>
+                                    <span>What would you like to work on?</span>
+                                </div>
+
+                                <div className={styles.chips}>
+                                    {INTERESTS.map((interest) => {
+                                        const selected =
+                                            profile.interests.includes(interest);
+
+                                        return (
+                                            <label
+                                                key={interest}
+                                                className={`${styles.chip} ${selected ? styles.chipSelected : ""
+                                                    } ${!isEditing ? styles.chipDisabled : ""}`}
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selected}
+                                                    disabled={!isEditing}
+                                                    onChange={() =>
+                                                        toggleItem(
+                                                            "interests",
+                                                            interest
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    {selected ? "✓" : "+"}
+                                                </span>
+                                                {interest}
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className={styles.panel}>
+                            <div className={styles.panelHeader}>
+                                <div className={styles.panelTitle}>
+                                    <span className={styles.panelIcon}>03</span>
+                                    <div>
+                                        <h3>Collaboration preferences</h3>
+                                        <p>
+                                            Let others know if you're open to teamwork.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={styles.field}>
+                                <label htmlFor="availability">
+                                    Collaboration status
+                                </label>
+                                <select
+                                    id="availability"
+                                    name="availability"
+                                    value={profile.availability}
+                                    onChange={updateField}
+                                    disabled={!isEditing}
+                                >
+                                    <option value="Open to collaborate">
+                                        Open to collaborate
+                                    </option>
+                                    <option value="Looking for a team">
+                                        Looking for a team
+                                    </option>
+                                    <option value="Available to mentor">
+                                        Available to mentor
+                                    </option>
+                                    <option value="Currently busy">
+                                        Currently busy
+                                    </option>
+                                </select>
+                            </div>
+                        </section>
+
+                        {isEditing && (
+                            <div className={styles.formActions}>
+                                <button
+                                    type="button"
+                                    className={styles.secondaryButton}
+                                    onClick={cancelEditing}
+                                >
+                                    Discard changes
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    className={styles.primaryButton}
+                                >
+                                    Save profile <span>→</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    <aside className={styles.rightColumn}>
+                        <section className={styles.sidePanel}>
+                            <div className={styles.sidePanelHeading}>
+                                <div>
+                                    <span className={styles.sideEyebrow}>
+                                        YOUR CONTRIBUTIONS
+                                    </span>
+                                    <h3>Project space</h3>
+                                </div>
+                                <span className={styles.projectCount}>
+                                    {DEMO_PROJECTS.length}
+                                </span>
+                            </div>
+
+                            <p className={styles.sideDescription}>
+                                A glimpse of the collaborative work happening
+                                in your space.
+                            </p>
+
+                            <div className={styles.projectList}>
+                                {DEMO_PROJECTS.map((project) => (
+                                    <article
+                                        key={project.name}
+                                        className={styles.projectCard}
+                                    >
+                                        <div className={styles.projectTop}>
+                                            <div className={styles.projectAvatar}>
+                                                {project.initials}
+                                            </div>
+                                            <span
+                                                className={`${styles.projectStatus} ${project.status === "In progress"
+                                                        ? styles.inProgress
+                                                        : styles.planning
+                                                    }`}
+                                            >
+                                                {project.status}
+                                            </span>
+                                        </div>
+
+                                        <h4>{project.name}</h4>
+                                        <span className={styles.projectCategory}>
+                                            {project.category}
+                                        </span>
+                                        <p>{project.description}</p>
+                                    </article>
+                                ))}
+                            </div>
+
+                            <p className={styles.demoNotice}>
+                                Demo projects · Connect your projects API to
+                                show real contributions.
+                            </p>
+                        </section>
+
+                        <section className={styles.tipCard}>
+                            <span className={styles.tipIcon}>✦</span>
+                            <h3>Make your profile count</h3>
+                            <p>
+                                Clear skills and interests make it easier for
+                                like-minded collaborators to find you.
+                            </p>
+                        </section>
+                    </aside>
+                </div>
             </form>
-        </div>
+
+            <footer className={styles.footer}>
+                <span>YUKTI COLLABORATIVE SYSTEM</span>
+                <span>Learn · Connect · Create</span>
+            </footer>
+        </main>
     );
 }
 

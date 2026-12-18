@@ -33,24 +33,24 @@ function AppLayout() {
 }
 
 // Main application
-// function App() {
-//   return (
-//     <BrowserRouter>
-//       <Routes>
-//         {/* Public authentication pages */}
-//         <Route path="/login" element={<LoginForm />} />
-//         <Route path="/register" element={<RegisterForm />} />
-//         {/* Main dashboard pages */}
-//         <Route path="/*" element={<AppLayout />} />
-//       </Routes>
-//     </BrowserRouter>
-//   );
-// }
-
 function App() {
   return (
-    <Auth />
+    <BrowserRouter>
+      <Routes>
+        {/* Public authentication pages */}
+        <Route path="/login" element={<Auth />} />
+        <Route path="/register" element={<Auth />} />
+        {/* Main dashboard pages */}
+        <Route path="/*" element={<AppLayout />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
+
+// function App() {
+//   return (
+//     <Auth />
+//   );
+// }
 
 export default App;

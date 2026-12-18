@@ -58,7 +58,6 @@ function Auth() {
                     email: formData.email,
                     password: formData.password
                 })
-                console.log("Registration Success:", res.data);
             }
 
         } catch (error) {
