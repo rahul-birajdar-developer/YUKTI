@@ -14,14 +14,35 @@ const app = express();
  * credentials: true allows cookies to be included
  * in cross-origin requests.
  */
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://yukti-o5d6-lh8fi94xs-rahul143775s-projects.vercel.app",
+];
+
 app.use(
     cors({
-        origin: process.env.CLIENT_URL,
+        origin(origin, callback) {
+            console.log("Origin:", origin);
+
+            if (!origin) {
+                return callback(null, true);
+            }
+
+            if (allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+
+            console.error("Blocked Origin:", origin);
+            return callback(new Error("Not allowed by CORS"));
+        },
 
         credentials: true,
+
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+
+        allowedHeaders: ["Content-Type", "Authorization"],
     })
 );
-
 /*
  * Parse incoming JSON request bodies.
  * Example: req.body.fullName
