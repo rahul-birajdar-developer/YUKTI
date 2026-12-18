@@ -54,7 +54,7 @@ function Auth() {
                 // Registration API call
                 const res = await API.post("/register", {
                     fullName: formData.fullName,
-                    username: formData.username,
+                    userName: formData.username,
                     email: formData.email,
                     password: formData.password
                 })
