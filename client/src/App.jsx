@@ -47,10 +47,6 @@ function App() {
   );
 }
 
-// function App() {
-//   return (
-//     <Auth />
-//   );
-// }
+
 
 export default App;
