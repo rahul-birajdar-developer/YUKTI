@@ -126,7 +126,7 @@ const MockInterview = () => {
                     </div>
 
                     <div className={styles.interviewIllustration} aria-hidden="true">
-                        <div className={styles.personpersonOne}>
+                        <div className={`${styles.person} ${styles.personOne}`}>
                             <span>👨‍💻</span>
                             <i />
                         </div>

@@ -121,6 +121,73 @@
     cursor: pointer;
 }
 
+.errorNotice {
+    max-width: 1400px;
+    margin: 0 auto 18px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+}
+
+.errorNotice p {
+    flex: 1;
+    margin: 0;
+    line-height: 1.7;
+}
+
+.errorNotice button {
+    border: 0;
+    background: transparent;
+    color: #b91c1c;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.joinCodeForm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 45px;
+    padding: 0 8px 0 12px;
+    border: 1px solid #e0e5ef;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.joinCodeForm input {
+    width: 105px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.joinCodeButton {
+    min-height: 31px;
+    padding: 0 12px;
+    border: 1px solid var(--primary);
+    border-radius: 7px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.joinCodeButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 /* Hero banner */
 
 .welcomeBanner {

@@ -1,11 +1,20 @@
 
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
-import API from "../api/api.js";
+import { useAuth } from "./AuthProvider";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Auth() {
-    const [activeTab, setActiveTab] = useState("login");
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { login, register } = useAuth();
+
+    const isLogin = location.pathname !== "/register";
     const [showPassword, setShowPassword] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
     const [formData, setFormData] = useState({
         fullName: "",
         username: "",
@@ -14,57 +23,65 @@ function Auth() {
         confirmPassword: "",
     });
 
-    const isLogin = activeTab === "login";
+    const switchTab = (tab) => {
+        setErrorMessage("");
+        navigate(tab === "signup" ? "/register" : "/login", { replace: true });
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrorMessage("");
 
-        // Backend authentication will be connected here.
-        const emailRegx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegx.test(formData.email)) {
-            alert("Please enter a valid email address.");
+        const trimmedEmail = formData.email.trim();
+        const trimmedFullName = formData.fullName.trim();
+        const trimmedUsername = formData.username.trim();
+
+        if (!EMAIL_REGEX.test(trimmedEmail)) {
+            setErrorMessage("Please enter a valid email address.");
+            return;
+        }
+        if (!isLogin && !trimmedFullName) {
+            setErrorMessage("Please enter your full name.");
+            return;
+        }
+        if (!isLogin && !trimmedUsername) {
+            setErrorMessage("Please enter a username.");
+            return;
+        }
+        if (formData.password.length < 8) {
+            setErrorMessage("Password must be at least 8 characters long.");
             return;
         }
         if (!isLogin && formData.password !== formData.confirmPassword) {
-            alert("Passwords do not match.");
-            return;
-        }
-        if (!isLogin && !formData.fullName) {
-            alert("Please enter your full name.");
-            return;
-        }
-        if (!isLogin && !formData.username) {
-            alert("Please enter a username.");
-            return;
-        }
-        if (!isLogin && !formData.password) {
-            alert("Please enter a password.");
+            setErrorMessage("Passwords do not match.");
             return;
         }
 
+        setSubmitting(true);
         try {
             if (isLogin) {
-                // Login API call
-                const response = await API.post("/login", {
-                    email: formData.email,
+                await login({
+                    email: trimmedEmail,
                     password: formData.password,
                 });
-                console.log("Login Successful:", response.data);
             } else {
-                // Registration API call
-                const res = await API.post("/register", {
-                    fullName: formData.fullName,
-                    userName: formData.username,
-                    email: formData.email,
-                    password: formData.password
-                })
+                await register({
+                    fullName: trimmedFullName,
+                    userName: trimmedUsername,
+                    email: trimmedEmail,
+                    password: formData.password,
+                });
             }
 
+            const redirectTo = location.state?.from?.pathname || "/";
+            navigate(redirectTo, { replace: true });
         } catch (error) {
-            console.log(
-                "Something Wrong:",
-                error.response?.data?.message || error.message
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Something went wrong. Please try again."
             );
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -165,7 +182,7 @@ function Auth() {
                         <button
                             type="button"
                             className={!isLogin ? styles.activeTab : ""}
-                            onClick={() => setActiveTab("signup")}
+                            onClick={() => switchTab("signup")}
                         >
                             Sign Up
                         </button>
@@ -173,7 +190,7 @@ function Auth() {
                         <button
                             type="button"
                             className={isLogin ? styles.activeTab : ""}
-                            onClick={() => setActiveTab("login")}
+                            onClick={() => switchTab("login")}
                         >
                             Login
                         </button>
@@ -191,6 +208,11 @@ function Auth() {
                     </div>
 
                     <form onSubmit={handleSubmit} className={styles.form}>
+                        {errorMessage && (
+                            <div className={styles.errorBanner} role="alert">
+                                {errorMessage}
+                            </div>
+                        )}
                         {!isLogin && (
                             <>
                                 <label>Full Name</label>
@@ -273,9 +295,19 @@ function Auth() {
                             </div>
                         )}
 
-                        <button type="submit" className={styles.submitButton}>
-                            {isLogin ? "Login" : "Create Account"}
-                            <span>→</span>
+                        <button
+                            type="submit"
+                            className={styles.submitButton}
+                            disabled={submitting}
+                        >
+                            {submitting
+                                ? isLogin
+                                    ? "Logging in..."
+                                    : "Creating account..."
+                                : isLogin
+                                    ? "Login"
+                                    : "Create Account"}
+                            {!submitting && <span>→</span>}
                         </button>
                     </form>
 
@@ -301,7 +333,7 @@ function Auth() {
                         {isLogin ? "Don't have an account?" : "Already have an account?"}
                         <button
                             type="button"
-                            onClick={() => setActiveTab(isLogin ? "signup" : "login")}
+                            onClick={() => switchTab(isLogin ? "signup" : "login")}
                         >
                             {isLogin ? "Sign Up" : "Login"}
                         </button>

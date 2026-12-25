@@ -1,7 +1,10 @@
-
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../Authontication/AuthProvider";
 
 const SideBar = () => {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
     const navigation = [
         { name: "Overview", path: "/", icon: "⌂" },
         { name: "Coding Rooms", path: "/coding-rooms", icon: "▣" },
@@ -11,9 +14,28 @@ const SideBar = () => {
         { name: "Profile", path: "/profile", icon: "⚙" },
     ];
 
+    const displayName = user?.fullName || "Student";
+    const initials = displayName
+        .trim()
+        .split(/\s+/)
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "Y";
+    const roleLabel =
+        user?.role === "faculty"
+            ? "Faculty Account"
+            : user?.role === "admin"
+                ? "Admin Account"
+                : "Student Account";
+
+    const handleLogout = async () => {
+        await logout();
+        navigate("/login", { replace: true });
+    };
+
     return (
         <aside className="sidebar">
-
             <div className="brand">
                 <div className="brand-icon">Y</div>
                 <div>
@@ -41,7 +63,6 @@ const SideBar = () => {
             </nav>
 
             <div className="sidebar-bottom">
-
                 <div className="help-card">
                     <div className="help-icon">?</div>
                     <strong>Need some help?</strong>
@@ -49,14 +70,27 @@ const SideBar = () => {
                 </div>
 
                 <div className="profile">
-                    <div className="avatar">R</div>
-                    <div className="profile-info">
-                        <strong>Rahul</strong>
-                        <span>Student Account</span>
+                    <div className="avatar">
+                        {user?.avatar?.url ? (
+                            <img src={user.avatar.url} alt={displayName} />
+                        ) : (
+                            initials
+                        )}
                     </div>
-                    <span className="profile-menu">•••</span>
+                    <div className="profile-info">
+                        <strong>{displayName}</strong>
+                        <span>{roleLabel}</span>
+                    </div>
+                    <button
+                        type="button"
+                        className="profile-menu"
+                        onClick={handleLogout}
+                        title="Log out"
+                        aria-label="Log out"
+                    >
+                        Logout
+                    </button>
                 </div>
-
             </div>
         </aside>
     );

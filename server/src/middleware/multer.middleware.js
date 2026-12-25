@@ -1,39 +1,62 @@
-
 import multer from "multer";
-import path from "path";
-import crypto from "crypto";
+import path from "node:path";
+import fs from "node:fs";
+import crypto from "node:crypto";
+import ApiError from "../utils/apiErrorHandling.js";
 
-// Configure how Multer will store uploaded files
-const storage = multer.diskStorage({
+const TEMP_UPLOAD_DIR = path.resolve("./public/temp");
 
-    // Specify the folder where uploaded files will be saved
-    destination: function (req, file, cb) {
-        cb(null, "./public");
-    },
-
-    // Generate a unique filename for every uploaded file
-    filename: function (req, file, cb) {
-
-        // Generate a random string to prevent filename conflicts
-        const uniqueName = crypto.randomBytes(16).toString("hex");
-
-        // Extract the original file extension (e.g. .jpg, .png)
-        const fileExtension = path.extname(file.originalname);
-
-        // Set the final filename
-        cb(null, uniqueName + fileExtension);
+const ensureTempDir = () => {
+    if (!fs.existsSync(TEMP_UPLOAD_DIR)) {
+        fs.mkdirSync(TEMP_UPLOAD_DIR, { recursive: true });
     }
+};
+
+const ALLOWED_MIME_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+]);
+
+const ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+
+const storage = multer.diskStorage({
+    destination(req, file, cb) {
+        ensureTempDir();
+        cb(null, TEMP_UPLOAD_DIR);
+    },
+    filename(req, file, cb) {
+        const uniqueName = crypto.randomBytes(16).toString("hex");
+        const ext = path.extname(file.originalname || "").toLowerCase();
+        const safeExt = ALLOWED_EXTENSIONS.has(ext) ? ext : ".bin";
+        cb(null, `${uniqueName}${safeExt}`);
+    },
 });
 
-// Create Multer upload middleware
+const fileFilter = (req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    if (
+        ALLOWED_MIME_TYPES.has(file.mimetype) &&
+        ALLOWED_EXTENSIONS.has(ext)
+    ) {
+        return cb(null, true);
+    }
+
+    return cb(
+        new ApiError(
+            400,
+            "Invalid file type. Only JPEG, PNG, and WebP images are allowed."
+        ),
+        false
+    );
+};
+
 const upload = multer({
     storage,
-
-    // Set upload restrictions
+    fileFilter,
     limits: {
-        fileSize: 2 * 1024 * 1024, // Maximum file size: 2 MB
-    }
+        fileSize: 2 * 1024 * 1024, // 2 MB max
+    },
 });
 
-// Export middleware so it can be used in routes
 export default upload;

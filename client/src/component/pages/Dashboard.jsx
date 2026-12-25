@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../Authontication/AuthProvider";
 import StatCard from "../dashboard/StartCard";
 import styles from "../styles/Dashboard.module.css";
 
@@ -37,22 +38,21 @@ const roadmap = [
 ];
 
 const Dashboard = () => {
-    const [name] = useState("Rahul");
-    const [challengeCompleted, setChallengeCompleted] = useState(false);
+    const navigate = useNavigate();
+    const { user } = useAuth();
+    const firstName = user?.fullName?.trim().split(/\s+/)[0] || "Developer";
+    const challengeCompleted = false;
 
     const handleNavigation = (action) => {
         const routes = {
-            practice: "PracticeRoom",
-            rooms: "CodingRoom",
-            interviews: "MockInterview",
+            practice: "/practice",
+            rooms: "/coding-rooms",
+            interviews: "/interviews",
         };
 
-        // Replace this event with your router or navigation function.
-        window.dispatchEvent(
-            new CustomEvent("yukti:navigate", {
-                detail: { page: routes[action] },
-            })
-        );
+        if (routes[action]) {
+            navigate(routes[action]);
+        }
     };
 
     return (
@@ -61,7 +61,7 @@ const Dashboard = () => {
                 <div className={styles.welcomeText}>
                     <span className={styles.eyebrow}>YUKTI STUDENT WORKSPACE</span>
                     <h1>
-                        Welcome back, {name}<span> 👋</span>
+                        Welcome back, {firstName}<span> 👋</span>
                     </h1>
                     <p>
                         Every great developer started somewhere.
@@ -77,8 +77,8 @@ const Dashboard = () => {
                 </div>
 
                 <div className={styles.welcomeArtwork} aria-hidden="true">
-                    <div className={styles.orbitorbitOne} />
-                    <div className={styles.orbitorbitTwo} />
+                    <div className={`${styles.orbit} ${styles.orbitOne}`} />
+                    <div className={`${styles.orbit} ${styles.orbitTwo}`} />
                     <div className={styles.codeCard}>
                         <div className={styles.codeHeader}>
                             <i /><i /><i />

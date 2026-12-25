@@ -1,61 +1,67 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import API from "../../api/api.js";
 import styles from "../styles/CodingRoom.module.css";
 
-const INITIAL_ROOMS = [
-    {
-        id: "YK101",
-        name: "JavaScript Practice",
-        language: "JavaScript",
-        members: 3,
-        status: "Live",
-        description: "Practice JavaScript fundamentals and solve problems together.",
-        host: "Rahul",
-    },
-    {
-        id: "YK102",
-        name: "Python DSA Practice",
-        language: "Python",
-        members: 2,
-        status: "Live",
-        description: "Learn data structures and algorithms through team practice.",
-        host: "Ananya",
-    },
-    {
-        id: "YK103",
-        name: "React Study Group",
-        language: "React",
-        members: 4,
-        status: "Live",
-        description: "Build React components and discuss frontend development.",
-        host: "Arjun",
-    },
+const LANGUAGE_OPTIONS = [
+    { value: "javascript", label: "JavaScript", symbol: "JS" },
+    { value: "python", label: "Python", symbol: "Py" },
+    { value: "java", label: "Java", symbol: "Ja" },
+    { value: "cpp", label: "C++", symbol: "C+" },
 ];
 
-const LANGUAGE_OPTIONS = [
-    "JavaScript",
-    "Python",
-    "React",
-    "Java",
-    "C++",
-];
+const getLanguageMeta = (value) =>
+    LANGUAGE_OPTIONS.find((item) => item.value === value) || LANGUAGE_OPTIONS[0];
+
+const formatStatus = (status) => {
+    if (status === "active") return "Live";
+    if (status === "inactive") return "Inactive";
+    return "Closed";
+};
 
 const CodingRoom = () => {
-    const [rooms, setRooms] = useState(INITIAL_ROOMS);
-    const [search, setSearch] = useState("");
-    const [languageFilter, setLanguageFilter] = useState("All");
-    const [isCreateOpen, setIsCreateOpen] = useState(false);
-    const [selectedRoom, setSelectedRoom] = useState(null);
-    const [message, setMessage] = useState("");
-    const [roomName, setRoomName] = useState("");
-    const [roomLanguage, setRoomLanguage] = useState("JavaScript");
-    const [roomDescription, setRoomDescription] = useState("");
-    const [roomVisibility, setRoomVisibility] = useState("Public");
+    const navigate = useNavigate();
 
-    const liveRooms = rooms.filter((room) => room.status === "Live").length;
+    const [rooms, setRooms] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState("");
+    const [languageFilter, setLanguageFilter] = useState("all");
+    const [joinCode, setJoinCode] = useState("");
+    const [joiningCode, setJoiningCode] = useState(false);
+
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [message, setMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+
+    const [roomName, setRoomName] = useState("");
+    const [roomLanguage, setRoomLanguage] = useState("javascript");
+    const [roomDescription, setRoomDescription] = useState("");
+    const [roomVisibility, setRoomVisibility] = useState("public");
+
+    const fetchRooms = useCallback(async () => {
+        try {
+            const response = await API.get("/rooms");
+            setRooms(Array.isArray(response.data?.data) ? response.data.data : []);
+            setErrorMessage("");
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Failed to load coding rooms. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchRooms();
+    }, [fetchRooms]);
+
+    const liveRooms = rooms.filter((room) => room.status === "active").length;
 
     const totalMembers = rooms.reduce(
-        (total, room) => total + room.members,
+        (total, room) => total + (room.memberCount || 0),
         0
     );
 
@@ -63,65 +69,107 @@ const CodingRoom = () => {
         const term = search.trim().toLowerCase();
 
         return rooms.filter((room) => {
+            const langLabel = getLanguageMeta(room.language).label.toLowerCase();
             const matchesSearch =
-                room.name.toLowerCase().includes(term) ||
+                !term ||
+                room.roomName.toLowerCase().includes(term) ||
                 room.language.toLowerCase().includes(term) ||
-                room.id.toLowerCase().includes(term);
+                langLabel.includes(term) ||
+                room.roomCode.toLowerCase().includes(term);
 
             const matchesLanguage =
-                languageFilter === "All" ||
-                room.language === languageFilter;
+                languageFilter === "all" || room.language === languageFilter;
 
             return matchesSearch && matchesLanguage;
         });
     }, [rooms, search, languageFilter]);
 
     const openCreateForm = () => {
-        setSelectedRoom(null);
         setIsCreateOpen(true);
         setMessage("");
+        setErrorMessage("");
     };
 
     const closeCreateForm = () => {
         setIsCreateOpen(false);
         setRoomName("");
-        setRoomLanguage("JavaScript");
+        setRoomLanguage("javascript");
         setRoomDescription("");
-        setRoomVisibility("Public");
+        setRoomVisibility("public");
     };
 
-    const createRoom = (event) => {
+    const createRoom = async (event) => {
         event.preventDefault();
-
         const name = roomName.trim();
-
         if (!name) return;
 
-        const newRoom = {
-            id: `YK${101 + rooms.length}`,
-            name,
-            language: roomLanguage,
-            members: 1,
-            status: "Live",
-            description:
-                roomDescription.trim() ||
-                "A new collaborative coding room.",
-            host: "You",
-            visibility: roomVisibility,
-        };
-
-        setRooms((previous) => [...previous, newRoom]);
-        setLanguageFilter("All");
-        setSearch("");
-        closeCreateForm();
-        setMessage(`"${name}" has been created.`);
+        setCreating(true);
+        setErrorMessage("");
+        try {
+            const response = await API.post("/rooms", {
+                roomName: name,
+                language: roomLanguage,
+                description: roomDescription.trim(),
+                privacy: roomVisibility,
+            });
+            const created = response.data?.data;
+            closeCreateForm();
+            if (created?._id) {
+                navigate(`/coding-rooms/${created._id}`);
+            } else {
+                await fetchRooms();
+                setMessage(`"${name}" has been created.`);
+            }
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Failed to create coding room. Please try again."
+            );
+        } finally {
+            setCreating(false);
+        }
     };
 
-    const joinRoom = (room) => {
-        setSelectedRoom(room);
-        setMessage(
-            `Demo mode: You selected ${room.name}. Connect your room backend to join a real coding session.`
-        );
+    const joinRoom = async (room) => {
+        setErrorMessage("");
+        if (room.isMember) {
+            navigate(`/coding-rooms/${room._id}`);
+            return;
+        }
+
+        try {
+            await API.post("/rooms/join", { roomId: room._id });
+            navigate(`/coding-rooms/${room._id}`);
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message || "Unable to join this room."
+            );
+        }
+    };
+
+    const handleJoinByCode = async (event) => {
+        event.preventDefault();
+        const code = joinCode.trim().toUpperCase();
+        if (!code) return;
+
+        setJoiningCode(true);
+        setErrorMessage("");
+        setMessage("");
+        try {
+            const response = await API.post("/rooms/join", { roomCode: code });
+            const joined = response.data?.data;
+            setJoinCode("");
+            if (joined?._id) {
+                navigate(`/coding-rooms/${joined._id}`);
+            }
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Invalid room code or unable to join room."
+            );
+        } finally {
+            setJoiningCode(false);
+        }
     };
 
     return (
@@ -160,6 +208,20 @@ const CodingRoom = () => {
                         type="button"
                         onClick={() => setMessage("")}
                         aria-label="Dismiss message"
+                    >
+                        ×
+                    </button>
+                </div>
+            )}
+
+            {errorMessage && (
+                <div className={styles.errorNotice} role="alert">
+                    <span>!</span>
+                    <p>{errorMessage}</p>
+                    <button
+                        type="button"
+                        onClick={() => setErrorMessage("")}
+                        aria-label="Dismiss error"
                     >
                         ×
                     </button>
@@ -249,7 +311,7 @@ const CodingRoom = () => {
                             FIND YOUR TEAM
                         </span>
                         <h2>Explore coding rooms</h2>
-                        <p>Choose a room that matches what you want to learn.</p>
+                        <p>Choose a room or join a private room with its invite code.</p>
                     </div>
 
                     <span className={styles.resultCount}>
@@ -265,7 +327,7 @@ const CodingRoom = () => {
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search rooms, languages or room ID..."
+                            placeholder="Search rooms, languages or room code..."
                             aria-label="Search coding rooms"
                         />
                         {search && (
@@ -288,93 +350,131 @@ const CodingRoom = () => {
                             }
                             aria-label="Filter by language"
                         >
-                            <option value="All">All languages</option>
+                            <option value="all">All languages</option>
                             {LANGUAGE_OPTIONS.map((language) => (
-                                <option key={language} value={language}>
-                                    {language}
+                                <option key={language.value} value={language.value}>
+                                    {language.label}
                                 </option>
                             ))}
                         </select>
                     </label>
+
+                    <form
+                        className={styles.joinCodeForm}
+                        onSubmit={handleJoinByCode}
+                    >
+                        <input
+                            type="text"
+                            value={joinCode}
+                            onChange={(event) =>
+                                setJoinCode(event.target.value.toUpperCase())
+                            }
+                            placeholder="Invite code"
+                            maxLength={8}
+                            aria-label="Join room with invite code"
+                        />
+                        <button
+                            type="submit"
+                            className={styles.joinCodeButton}
+                            disabled={joiningCode || !joinCode.trim()}
+                        >
+                            {joiningCode ? "Joining..." : "Join"}
+                        </button>
+                    </form>
                 </div>
 
-                {filteredRooms.length > 0 ? (
+                {loading ? (
+                    <div className={styles.emptyState}>
+                        <div>⌘</div>
+                        <h3>Loading coding rooms…</h3>
+                        <p>Fetching active rooms from the server.</p>
+                    </div>
+                ) : filteredRooms.length > 0 ? (
                     <div className={styles.roomGrid}>
-                        {filteredRooms.map((room, index) => (
-                            <article className={styles.roomCard} key={room.id}>
-                                <div className={styles.roomCardTop}>
-                                    <div
-                                        className={`${styles.languageIcon} ${styles[`language${room.language.replace(
-                                            /[^a-zA-Z]/g,
-                                            ""
-                                        )}`] || ""
-                                            }`}
-                                    >
-                                        {room.language === "JavaScript"
-                                            ? "JS"
-                                            : room.language === "Python"
-                                                ? "Py"
-                                                : room.language === "React"
-                                                    ? "⚛"
-                                                    : room.language.slice(0, 2)}
-                                    </div>
+                        {filteredRooms.map((room) => {
+                            const langMeta = getLanguageMeta(room.language);
+                            const hostName = room.host?.fullName || "YUKTI Member";
+                            const iconClass =
+                                room.language === "python"
+                                    ? styles.languagePython
+                                    : room.language === "java"
+                                        ? styles.languageJava
+                                        : room.language === "cpp"
+                                            ? styles.languageC
+                                            : "";
 
-                                    <span className={styles.liveBadge}>
-                                        <span />
-                                        {room.status}
-                                    </span>
-                                </div>
+                            return (
+                                <article className={styles.roomCard} key={room._id}>
+                                    <div className={styles.roomCardTop}>
+                                        <div
+                                            className={`${styles.languageIcon} ${iconClass}`}
+                                        >
+                                            {langMeta.symbol}
+                                        </div>
 
-                                <div className={styles.roomTitleRow}>
-                                    <h3>{room.name}</h3>
-                                    <span className={styles.roomId}>
-                                        {room.id}
-                                    </span>
-                                </div>
-
-                                <p className={styles.roomDescription}>
-                                    {room.description}
-                                </p>
-
-                                <div className={styles.roomMeta}>
-                                    <span className={styles.languageTag}>
-                                        {room.language}
-                                    </span>
-                                    <span className={styles.memberCount}>
-                                        <span aria-hidden="true">♧</span>
-                                        {room.members}{" "}
-                                        {room.members === 1 ? "member" : "members"}
-                                    </span>
-                                </div>
-
-                                <div className={styles.roomFooter}>
-                                    <div className={styles.hostInfo}>
-                                        <span className={styles.hostAvatar}>
-                                            {room.host?.[0] || "Y"}
-                                        </span>
-                                        <span>
-                                            Hosted by <strong>{room.host || "Yukti member"}</strong>
+                                        <span className={styles.liveBadge}>
+                                            <span />
+                                            {room.privacy === "private"
+                                                ? "Private"
+                                                : formatStatus(room.status)}
                                         </span>
                                     </div>
 
-                                    <button
-                                        type="button"
-                                        className={styles.joinButton}
-                                        onClick={() => joinRoom(room)}
-                                        aria-label={`Select ${room.name}`}
-                                    >
-                                        Join room <span>→</span>
-                                    </button>
-                                </div>
-                            </article>
-                        ))}
+                                    <div className={styles.roomTitleRow}>
+                                        <h3>{room.roomName}</h3>
+                                        <span className={styles.roomId}>
+                                            {room.roomCode}
+                                        </span>
+                                    </div>
+
+                                    <p className={styles.roomDescription}>
+                                        {room.description ||
+                                            "Collaborate and solve coding problems together."}
+                                    </p>
+
+                                    <div className={styles.roomMeta}>
+                                        <span className={styles.languageTag}>
+                                            {langMeta.label}
+                                        </span>
+                                        <span className={styles.memberCount}>
+                                            <span aria-hidden="true">♧</span>
+                                            {room.memberCount || 0}{" "}
+                                            {room.memberCount === 1
+                                                ? "member"
+                                                : "members"}
+                                        </span>
+                                    </div>
+
+                                    <div className={styles.roomFooter}>
+                                        <div className={styles.hostInfo}>
+                                            <span className={styles.hostAvatar}>
+                                                {hostName[0]?.toUpperCase() || "Y"}
+                                            </span>
+                                            <span>
+                                                Hosted by <strong>{hostName}</strong>
+                                            </span>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className={styles.joinButton}
+                                            onClick={() => joinRoom(room)}
+                                            aria-label={`${room.isMember ? "Open" : "Join"} ${room.roomName}`}
+                                        >
+                                            {room.isMember ? "Open room" : "Join room"}{" "}
+                                            <span>→</span>
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className={styles.emptyState}>
                         <div>⌕</div>
                         <h3>No coding rooms found</h3>
                         <p>
-                            Try another search or language, or create a new room.
+                            Try another search or language, or create the first room.
                         </p>
                         <button
                             type="button"
@@ -431,6 +531,7 @@ const CodingRoom = () => {
                                         setRoomName(event.target.value)
                                     }
                                     placeholder="e.g. Weekend DSA Practice"
+                                    minLength={2}
                                     maxLength={60}
                                     required
                                     autoFocus
@@ -447,8 +548,11 @@ const CodingRoom = () => {
                                     }
                                 >
                                     {LANGUAGE_OPTIONS.map((language) => (
-                                        <option key={language} value={language}>
-                                            {language}
+                                        <option
+                                            key={language.value}
+                                            value={language.value}
+                                        >
+                                            {language.label}
                                         </option>
                                     ))}
                                 </select>
@@ -479,17 +583,13 @@ const CodingRoom = () => {
                                         setRoomVisibility(event.target.value)
                                     }
                                 >
-                                    <option value="Public">
+                                    <option value="public">
                                         Public — discoverable by everyone
                                     </option>
-                                    <option value="Private">
-                                        Private — invite-based (demo only)
+                                    <option value="private">
+                                        Private — invite code required
                                     </option>
                                 </select>
-                                <small>
-                                    Private rooms are not access-controlled until
-                                    backend permissions are implemented.
-                                </small>
                             </div>
 
                             <div className={styles.modalActions}>
@@ -497,14 +597,17 @@ const CodingRoom = () => {
                                     type="button"
                                     className={styles.cancelButton}
                                     onClick={closeCreateForm}
+                                    disabled={creating}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     className={styles.createButton}
+                                    disabled={creating}
                                 >
-                                    Create room <span>→</span>
+                                    {creating ? "Creating..." : "Create room"}{" "}
+                                    {!creating && <span>→</span>}
                                 </button>
                             </div>
                         </form>

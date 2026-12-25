@@ -1,0 +1,366 @@
+.page {
+    min-height: calc(100vh - 75px);
+    padding: 28px clamp(16px, 3vw, 40px);
+    background: #f5f7fc;
+    color: #202844;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.backLink {
+    display: inline-block;
+    color: #4f46e5;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 8px;
+}
+
+.backLink:hover {
+    text-decoration: underline;
+}
+
+.titleRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.titleRow h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.6px;
+}
+
+.description {
+    margin: 8px 0 0;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.badge,
+.badgeMuted {
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.badge {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #d7ddff;
+}
+
+.badgeMuted {
+    background: #fff;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.codeBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.codeBadge strong {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    color: #4f46e5;
+    letter-spacing: 1px;
+}
+
+.codeBadge span {
+    font-size: 10px;
+    font-weight: 700;
+    color: #4f46e5;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+    min-height: 38px;
+    padding: 0 15px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.primaryButton {
+    border: 1px solid #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+    background: #4338ca;
+}
+
+.primaryButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.secondaryButton {
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+}
+
+.dangerButton {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.notice {
+    padding: 11px 14px;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    background: #f0fdf4;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.errorBanner {
+    padding: 11px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.syncBanner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid #e0e7ff;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.syncBanner span {
+    color: #22c55e;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 18px;
+    flex: 1;
+}
+
+.editorPanel {
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #2b2d47;
+    background: #17182d;
+}
+
+.editorToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #1f213a;
+    border-bottom: 1px solid #2e3152;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.toolbarLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.fileDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #818cf8;
+}
+
+.toolbarRight {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.languageSelect {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #3c4069;
+    border-radius: 8px;
+    background: #17182d;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.codeArea {
+    flex: 1;
+    width: 100%;
+    min-height: 420px;
+    padding: 18px;
+    border: 0;
+    outline: none;
+    resize: vertical;
+    background: #17182d;
+    color: #e2e8f0;
+    font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    tab-size: 2;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sideCard {
+    background: #fff;
+    border: 1px solid #e7eaf2;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.sideCard h3 {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.memberList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.memberItem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.memberAvatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4f46e5;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.memberAvatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.memberInfo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.memberInfo strong {
+    font-size: 12px;
+    color: #1e293b;
+}
+
+.memberInfo span {
+    font-size: 10px;
+    color: #64748b;
+}
+
+.ownerBadge {
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.infoRow {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.infoRow:last-child {
+    margin-bottom: 0;
+}
+
+.infoRow strong {
+    color: #1e293b;
+    text-transform: capitalize;
+}
+
+.stateCard {
+    background: #fff;
+    border: 1px solid #e7eaf2;
+    border-radius: 14px;
+    padding: 40px;
+    text-align: center;
+    color: #475569;
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,20 +1,9 @@
-
-import { useState } from "react";
+import { useRef, useState } from "react";
+import API from "../../api/api.js";
+import { useAuth } from "../../Authontication/AuthProvider";
 import styles from "../styles/Profile.module.css";
 
 const LANGUAGES = ["JavaScript", "Python", "Java", "C", "C++"];
-
-const INITIAL_PROFILE = {
-    username: "rahul_dev",
-    name: "Rahul Birajadar",
-    email: "rahul@example.com",
-    college: "Sangameshwar College",
-    skillLevel: "Beginner",
-    preferredLanguages: ["JavaScript", "Python"],
-    bio: "Learning, building and improving every day.",
-    interests: ["Web Development", "Open Source"],
-    availability: "Open to collaborate",
-};
 
 const DEMO_PROJECTS = [
     {
@@ -42,11 +31,33 @@ const INTERESTS = [
     "Problem Solving",
 ];
 
+const mapUserToProfile = (user) => ({
+    username: user?.userName || "",
+    name: user?.fullName || "",
+    email: user?.email || "",
+    college: user?.college || "",
+    skillLevel: user?.skillLevel || "Beginner",
+    preferredLanguages: Array.isArray(user?.preferredLanguages)
+        ? user.preferredLanguages
+        : [],
+    bio: user?.bio || "",
+    interests: Array.isArray(user?.interests) ? user.interests : [],
+    availability: user?.availability || "Open to collaborate",
+    avatarUrl: user?.avatar?.url || "",
+});
+
 function Profile() {
-    const [profile, setProfile] = useState(INITIAL_PROFILE);
-    const [originalProfile, setOriginalProfile] = useState(INITIAL_PROFILE);
+    const { user, setUser } = useAuth();
+    const fileInputRef = useRef(null);
+
+    const [draftProfile, setDraftProfile] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [message, setMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+
+    const profile = isEditing && draftProfile ? draftProfile : mapUserToProfile(user);
 
     const initials =
         profile.name
@@ -61,51 +72,116 @@ function Profile() {
     const updateField = (event) => {
         const { name, value } = event.target;
 
-        setProfile((previous) => ({
-            ...previous,
+        setDraftProfile((previous) => ({
+            ...(previous || mapUserToProfile(user)),
             [name]: value,
         }));
     };
 
     const toggleItem = (field, item) => {
-        setProfile((previous) => ({
-            ...previous,
-            [field]: previous[field].includes(item)
-                ? previous[field].filter((value) => value !== item)
-                : [...previous[field], item],
-        }));
+        setDraftProfile((previous) => {
+            const current = previous || mapUserToProfile(user);
+            return {
+                ...current,
+                [field]: current[field].includes(item)
+                    ? current[field].filter((value) => value !== item)
+                    : [...current[field], item],
+            };
+        });
     };
 
     const startEditing = () => {
-        setOriginalProfile({
-            ...profile,
-            preferredLanguages: [...profile.preferredLanguages],
-            interests: [...profile.interests],
+        const mapped = mapUserToProfile(user);
+        setDraftProfile({
+            ...mapped,
+            preferredLanguages: [...mapped.preferredLanguages],
+            interests: [...mapped.interests],
         });
         setIsEditing(true);
         setMessage("");
+        setErrorMessage("");
     };
 
     const cancelEditing = () => {
-        setProfile(originalProfile);
+        setDraftProfile(null);
         setIsEditing(false);
         setMessage("");
+        setErrorMessage("");
     };
 
-    const saveProfile = (event) => {
+    const saveProfile = async (event) => {
         event.preventDefault();
+        setSaving(true);
+        setMessage("");
+        setErrorMessage("");
 
-        // Demo only: connect your PUT /api/users/profile endpoint here.
-        setOriginalProfile({
-            ...profile,
-            preferredLanguages: [...profile.preferredLanguages],
-            interests: [...profile.interests],
-        });
+        try {
+            const response = await API.patch("/users/profile", {
+                fullName: profile.name.trim(),
+                userName: profile.username.trim(),
+                college: profile.college.trim(),
+                bio: profile.bio.trim(),
+                skillLevel: profile.skillLevel,
+                preferredLanguages: profile.preferredLanguages,
+                interests: profile.interests,
+                availability: profile.availability,
+            });
 
-        setIsEditing(false);
-        setMessage("Your collaborator profile has been updated.");
+            const updatedUser = response.data?.data;
+            if (updatedUser) {
+                setUser(updatedUser);
+            }
 
-        window.setTimeout(() => setMessage(""), 3000);
+            setDraftProfile(null);
+            setIsEditing(false);
+            setMessage("Your collaborator profile has been updated.");
+            window.setTimeout(() => setMessage(""), 3500);
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Failed to update profile. Please try again."
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleAvatarChange = async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        setUploadingAvatar(true);
+        setMessage("");
+        setErrorMessage("");
+
+        const formData = new FormData();
+        formData.append("avatar", file);
+
+        try {
+            const response = await API.patch("/users/avatar", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
+
+            const updatedUser = response.data?.data;
+            if (updatedUser) {
+                setUser(updatedUser);
+                const avatarUrl = updatedUser.avatar?.url || "";
+                setDraftProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+            }
+
+            setMessage("Profile photo updated successfully.");
+            window.setTimeout(() => setMessage(""), 3500);
+        } catch (error) {
+            setErrorMessage(
+                error.response?.data?.message ||
+                    "Failed to upload profile photo. Check file type (JPEG/PNG/WebP, max 2 MB)."
+            );
+        } finally {
+            setUploadingAvatar(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
     };
 
     return (
@@ -144,13 +220,28 @@ function Profile() {
                 </div>
             )}
 
+            {errorMessage && (
+                <div className={styles.errorMessage} role="alert">
+                    <span>!</span>
+                    {errorMessage}
+                </div>
+            )}
+
             <form onSubmit={saveProfile}>
                 <section className={styles.hero}>
                     <div className={styles.heroPattern} />
 
                     <div className={styles.heroIdentity}>
                         <div className={styles.avatar}>
-                            {initials}
+                            {profile.avatarUrl ? (
+                                <img
+                                    src={profile.avatarUrl}
+                                    alt={profile.name || "Profile avatar"}
+                                    className={styles.avatarImage}
+                                />
+                            ) : (
+                                initials
+                            )}
                             <span className={styles.avatarCheck}>✓</span>
                         </div>
 
@@ -173,6 +264,21 @@ function Profile() {
                                     <span />
                                     {profile.availability}
                                 </span>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={handleAvatarChange}
+                                    style={{ display: "none" }}
+                                />
+                                <button
+                                    type="button"
+                                    className={styles.avatarUploadButton}
+                                    disabled={uploadingAvatar}
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
+                                    {uploadingAvatar ? "Uploading..." : "Change photo"}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -212,9 +318,9 @@ function Profile() {
                                         name="name"
                                         value={profile.name}
                                         onChange={updateField}
-                                        disabled={!isEditing}
+                                        disabled={!isEditing || saving}
                                         required
-                                        maxLength={80}
+                                        maxLength={60}
                                         autoComplete="name"
                                     />
                                 </div>
@@ -226,23 +332,24 @@ function Profile() {
                                         name="username"
                                         value={profile.username}
                                         onChange={updateField}
-                                        disabled={!isEditing}
+                                        disabled={!isEditing || saving}
                                         required
-                                        maxLength={30}
+                                        minLength={3}
+                                        maxLength={20}
                                         autoComplete="username"
                                     />
                                 </div>
 
                                 <div className={styles.field}>
-                                    <label htmlFor="email">Email address</label>
+                                    <label htmlFor="email">
+                                        Email address (read-only)
+                                    </label>
                                     <input
                                         id="email"
                                         type="email"
                                         name="email"
                                         value={profile.email}
-                                        onChange={updateField}
-                                        disabled={!isEditing}
-                                        required
+                                        disabled
                                         autoComplete="email"
                                     />
                                 </div>
@@ -256,7 +363,7 @@ function Profile() {
                                         name="college"
                                         value={profile.college}
                                         onChange={updateField}
-                                        disabled={!isEditing}
+                                        disabled={!isEditing || saving}
                                         maxLength={120}
                                         placeholder="Your college or institution"
                                     />
@@ -270,7 +377,7 @@ function Profile() {
                                     name="bio"
                                     value={profile.bio}
                                     onChange={updateField}
-                                    disabled={!isEditing}
+                                    disabled={!isEditing || saving}
                                     maxLength={250}
                                     rows={3}
                                     placeholder="What are you passionate about?"
@@ -303,7 +410,7 @@ function Profile() {
                                     name="skillLevel"
                                     value={profile.skillLevel}
                                     onChange={updateField}
-                                    disabled={!isEditing}
+                                    disabled={!isEditing || saving}
                                 >
                                     <option value="Beginner">Beginner</option>
                                     <option value="Intermediate">
@@ -335,7 +442,7 @@ function Profile() {
                                                 <input
                                                     type="checkbox"
                                                     checked={selected}
-                                                    disabled={!isEditing}
+                                                    disabled={!isEditing || saving}
                                                     onChange={() =>
                                                         toggleItem(
                                                             "preferredLanguages",
@@ -373,7 +480,7 @@ function Profile() {
                                                 <input
                                                     type="checkbox"
                                                     checked={selected}
-                                                    disabled={!isEditing}
+                                                    disabled={!isEditing || saving}
                                                     onChange={() =>
                                                         toggleItem(
                                                             "interests",
@@ -414,7 +521,7 @@ function Profile() {
                                     name="availability"
                                     value={profile.availability}
                                     onChange={updateField}
-                                    disabled={!isEditing}
+                                    disabled={!isEditing || saving}
                                 >
                                     <option value="Open to collaborate">
                                         Open to collaborate
@@ -438,6 +545,7 @@ function Profile() {
                                     type="button"
                                     className={styles.secondaryButton}
                                     onClick={cancelEditing}
+                                    disabled={saving}
                                 >
                                     Discard changes
                                 </button>
@@ -445,8 +553,10 @@ function Profile() {
                                 <button
                                     type="submit"
                                     className={styles.primaryButton}
+                                    disabled={saving}
                                 >
-                                    Save profile <span>→</span>
+                                    {saving ? "Saving..." : "Save profile"}{" "}
+                                    {!saving && <span>→</span>}
                                 </button>
                             </div>
                         )}

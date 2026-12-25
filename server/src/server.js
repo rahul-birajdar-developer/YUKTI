@@ -1,46 +1,56 @@
-
-import dotenv from "dotenv";
+import "dotenv/config";
+import http from "node:http";
 import dns from "node:dns";
+import mongoose from "mongoose";
 import app from "./app.js";
 import connectDataBase from "./db/dbconnect.js";
 
-// Load environment variables from the .env file.
-// This must happen before accessing process.env variables.
-dotenv.config({
-    path: "./.env",
-});
+// Local DNS workaround for MongoDB Atlas SRV lookup in development only.
+// Automatically disabled in production or when USE_CUSTOM_DNS=false.
+if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.USE_CUSTOM_DNS !== "false"
+) {
+    dns.setServers(["1.1.1.1", "1.0.0.1"]);
+}
 
-// Temporary DNS workaround for your local MongoDB Atlas connection.
-// Remove this when deploying if the hosting environment resolves Atlas DNS correctly.
-dns.setServers(["1.1.1.1", "1.0.0.1"]);
+const PORT = Number(process.env.PORT) || 8000;
+const httpServer = http.createServer(app);
 
-// Get the port from environment variables.
-// Use 8000 as the default if PORT is not defined.
-const PORT = process.env.PORT || 8000;
+const shutdown = (signal) => {
+    console.log(`${signal} received. Shutting down gracefully...`);
+    httpServer.close(async () => {
+        try {
+            await mongoose.connection.close();
+            console.log("HTTP server and MongoDB connection closed.");
+            process.exit(0);
+        } catch (error) {
+            console.error("Error during shutdown:", error.message);
+            process.exit(1);
+        }
+    });
+};
 
-// Connect to MongoDB before starting the Express server.
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
 connectDataBase()
     .then(() => {
-
-        // Listen for Express application errors.
         app.on("error", (error) => {
             console.error("Express application error:", error.message);
             process.exit(1);
         });
 
-        // Start the HTTP server after a successful database connection.
-        const server = app.listen(PORT, () => {
+        httpServer.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
         });
 
-        // Handle server startup and runtime errors.
-        server.on("error", (error) => {
+        httpServer.on("error", (error) => {
             console.error("Server error:", error.message);
             process.exit(1);
         });
     })
     .catch((error) => {
-        // Stop the application if the database connection fails.
         console.error("MongoDB connection failed:", error.message);
         process.exit(1);
     });
