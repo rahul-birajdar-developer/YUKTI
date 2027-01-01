@@ -1,13 +1,20 @@
 <!doctype html>
+<!-- Root HTML page served by Vite. React renders the entire YUKTI interface inside #root. -->
 <html lang="en">
   <head>
+    <!-- Use UTF-8 so English, Hindi (युक्ति), and coding symbols display properly. -->
     <meta charset="UTF-8" />
+    <!-- Browser tab icon loaded from client/public/favicon.svg. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Ensures the layout scales properly on phones, tablets, and desktops. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Text displayed in the browser tab. -->
     <title>YUKTI — Think. Code. Collaborate.</title>
   </head>
   <body>
+    <!-- Empty container where React mounts the application (see src/main.jsx). -->
     <div id="root"></div>
+    <!-- Entry point JavaScript module. Vite compiles JSX and bundles imports automatically. -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

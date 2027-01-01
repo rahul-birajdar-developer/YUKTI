@@ -47,7 +47,7 @@ const CodingRoom = () => {
         } catch (error) {
             setErrorMessage(
                 error.response?.data?.message ||
-                    "Failed to load coding rooms. Please try again."
+                "Failed to load coding rooms. Please try again."
             );
         } finally {
             setLoading(false);
@@ -123,7 +123,7 @@ const CodingRoom = () => {
         } catch (error) {
             setErrorMessage(
                 error.response?.data?.message ||
-                    "Failed to create coding room. Please try again."
+                "Failed to create coding room. Please try again."
             );
         } finally {
             setCreating(false);
@@ -165,7 +165,7 @@ const CodingRoom = () => {
         } catch (error) {
             setErrorMessage(
                 error.response?.data?.message ||
-                    "Invalid room code or unable to join room."
+                "Invalid room code or unable to join room."
             );
         } finally {
             setJoiningCode(false);

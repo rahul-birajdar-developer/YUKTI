@@ -9,6 +9,7 @@ import {
     getStarterCode,
 } from "../models/codingRoom.model.js";
 import { RoomMember } from "../models/roomMember.model.js";
+import { RoomMessage } from "../models/roomMessage.model.js";
 
 const ALLOWED_PRIVACY = ["public", "private"];
 const ALLOWED_STATUS = ["active", "inactive", "closed"];
@@ -223,12 +224,16 @@ const joinRoom = asyncHandler(async (req, res) => {
         throw new ApiError(400, "This coding room is closed.");
     }
 
+    const isCreator = room.createdBy.toString() === req.user._id.toString();
+
+    if (room.status === "inactive" && !isCreator) {
+        throw new ApiError(400, "This coding room is currently inactive.");
+    }
+
     let membership = await RoomMember.findOne({
         roomId: room._id,
         userId: req.user._id,
     });
-
-    const isCreator = room.createdBy.toString() === req.user._id.toString();
 
     // Require invite code to enter a private room for non-members/non-creators
     if (
@@ -497,6 +502,7 @@ const deleteRoom = asyncHandler(async (req, res) => {
 
     await Promise.all([
         RoomMember.deleteMany({ roomId: room._id }),
+        RoomMessage.deleteMany({ roomId: room._id }),
         CodingRoom.deleteOne({ _id: room._id }),
     ]);
 
@@ -505,11 +511,110 @@ const deleteRoom = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, {}, "Coding room deleted successfully."));
 });
 
+// GET /api/rooms/:roomId/participants
+const getRoomParticipants = asyncHandler(async (req, res) => {
+    const { roomId } = req.params;
+    if (!mongoose.isValidObjectId(roomId)) {
+        throw new ApiError(400, "Invalid room ID.");
+    }
+
+    const room = await CodingRoom.findById(roomId).select("privacy createdBy status");
+    if (!room) {
+        throw new ApiError(404, "Coding room not found.");
+    }
+
+    const membership = await getActiveMembership(room._id, req.user._id);
+    const isCreator = room.createdBy.toString() === req.user._id.toString();
+
+    if (room.privacy === "private" && !membership && !isCreator) {
+        throw new ApiError(403, "You do not have access to this private coding room.");
+    }
+
+    const memberDocs = await RoomMember.find({
+        roomId: room._id,
+        leftAt: null,
+    })
+        .populate("userId", "fullName userName avatar role skillLevel")
+        .sort({ role: -1, joinedAt: 1 });
+
+    const participants = memberDocs
+        .filter((doc) => doc.userId)
+        .map((doc) => ({
+            _id: doc.userId._id,
+            fullName: doc.userId.fullName,
+            userName: doc.userId.userName,
+            avatar: doc.userId.avatar || { url: "" },
+            skillLevel: doc.userId.skillLevel || "Beginner",
+            role: doc.role,
+            joinedAt: doc.joinedAt,
+        }));
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                participants,
+                "Room participants fetched successfully."
+            )
+        );
+});
+
+// GET /api/rooms/:roomId/messages
+const getRoomMessages = asyncHandler(async (req, res) => {
+    const { roomId } = req.params;
+    if (!mongoose.isValidObjectId(roomId)) {
+        throw new ApiError(400, "Invalid room ID.");
+    }
+
+    const room = await CodingRoom.findById(roomId).select("privacy createdBy");
+    if (!room) {
+        throw new ApiError(404, "Coding room not found.");
+    }
+
+    const membership = await getActiveMembership(room._id, req.user._id);
+    if (!membership) {
+        throw new ApiError(403, "Join this coding room to view chat messages.");
+    }
+
+    const rawLimit = Number.parseInt(req.query?.limit, 10);
+    const limit = Number.isFinite(rawLimit)
+        ? Math.min(Math.max(rawLimit, 1), 100)
+        : 50;
+
+    const messageDocs = await RoomMessage.find({ roomId: room._id })
+        .populate("senderId", "fullName userName avatar")
+        .sort({ createdAt: -1 })
+        .limit(limit);
+
+    const messages = messageDocs
+        .reverse()
+        .filter((doc) => doc.senderId)
+        .map((doc) => ({
+            _id: doc._id,
+            roomId: doc.roomId,
+            content: doc.content,
+            sender: {
+                _id: doc.senderId._id,
+                fullName: doc.senderId.fullName,
+                userName: doc.senderId.userName,
+                avatar: doc.senderId.avatar || { url: "" },
+            },
+            createdAt: doc.createdAt,
+        }));
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, messages, "Room messages fetched successfully."));
+});
+
 export {
     listRooms,
     createRoom,
     joinRoom,
     getRoomById,
+    getRoomParticipants,
+    getRoomMessages,
     updateRoom,
     saveRoomCode,
     leaveRoom,

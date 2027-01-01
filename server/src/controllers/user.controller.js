@@ -17,12 +17,19 @@ const ALLOWED_AVAILABILITIES = [
     "Currently busy",
 ];
 
-const getCookieOptions = () => {
+const getCookieOptions = (req) => {
+    const forwardedProto = String(req?.headers?.["x-forwarded-proto"] || "")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+    const isHttps = Boolean(req?.secure || forwardedProto === "https");
     const isProduction = process.env.NODE_ENV === "production";
+    const useCrossSiteCookie = isHttps || (isProduction && !req?.hostname?.match(/^(localhost|127\.0\.0\.1)$/));
+
     return {
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? "none" : "lax",
+        secure: useCrossSiteCookie,
+        sameSite: useCrossSiteCookie ? "none" : "lax",
         path: "/",
     };
 };
@@ -117,7 +124,7 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(500, "Failed to create account.");
     }
 
-    const cookieOptions = getCookieOptions();
+    const cookieOptions = getCookieOptions(req);
 
     return res
         .status(201)
@@ -160,7 +167,7 @@ const loginUser = asyncHandler(async (req, res) => {
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
 
     const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
-    const cookieOptions = getCookieOptions();
+    const cookieOptions = getCookieOptions(req);
 
     return res
         .status(200)
@@ -188,7 +195,7 @@ const logoutUser = asyncHandler(async (req, res) => {
         { new: true }
     );
 
-    const cookieOptions = getCookieOptions();
+    const cookieOptions = getCookieOptions(req);
 
     return res
         .status(200)
@@ -221,7 +228,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     }
 
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
-    const cookieOptions = getCookieOptions();
+    const cookieOptions = getCookieOptions(req);
 
     return res
         .status(200)
@@ -402,7 +409,7 @@ const changePassword = asyncHandler(async (req, res) => {
     user.refreshToken = refreshToken;
     await user.save();
 
-    const cookieOptions = getCookieOptions();
+    const cookieOptions = getCookieOptions(req);
 
     return res
         .status(200)

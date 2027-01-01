@@ -1,18 +1,18 @@
 .page {
     min-height: calc(100vh - 75px);
-    padding: 28px clamp(16px, 3vw, 40px);
+    padding: 24px clamp(16px, 3vw, 36px);
     background: #f5f7fc;
     color: #202844;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
 }
 
 .header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 20px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
@@ -22,7 +22,7 @@
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .backLink:hover {
@@ -32,27 +32,29 @@
 .titleRow {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex-wrap: wrap;
 }
 
 .titleRow h1 {
     margin: 0;
-    font-size: 26px;
-    letter-spacing: -0.6px;
+    font-size: 24px;
+    letter-spacing: -0.5px;
 }
 
 .description {
-    margin: 8px 0 0;
-    color: #6b7280;
-    font-size: 13px;
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 12px;
 }
 
 .badge,
-.badgeMuted {
-    padding: 5px 10px;
+.badgeMuted,
+.statusActive,
+.statusInactive {
+    padding: 4px 9px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: capitalize;
 }
@@ -69,10 +71,22 @@
     border: 1px solid #e2e8f0;
 }
 
+.statusActive {
+    background: #ecfdf5;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.statusInactive {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+}
+
 .headerActions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
@@ -80,7 +94,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 38px;
+    min-height: 36px;
     padding: 0 12px;
     border: 1px solid #dbeafe;
     border-radius: 9px;
@@ -105,8 +119,8 @@
 .primaryButton,
 .secondaryButton,
 .dangerButton {
-    min-height: 38px;
-    padding: 0 15px;
+    min-height: 36px;
+    padding: 0 14px;
     border-radius: 9px;
     font-size: 12px;
     font-weight: 700;
@@ -134,6 +148,10 @@
     color: #475569;
 }
 
+.secondaryButton:hover:not(:disabled) {
+    background: #f8fafc;
+}
+
 .dangerButton {
     border: 1px solid #fecaca;
     background: #fef2f2;
@@ -141,7 +159,7 @@
 }
 
 .notice {
-    padding: 11px 14px;
+    padding: 10px 14px;
     border: 1px solid #bbf7d0;
     border-radius: 10px;
     background: #f0fdf4;
@@ -151,7 +169,7 @@
 }
 
 .errorBanner {
-    padding: 11px 14px;
+    padding: 10px 14px;
     border: 1px solid #fecaca;
     border-radius: 10px;
     background: #fef2f2;
@@ -164,34 +182,71 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 14px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
     border: 1px solid #e0e7ff;
     border-radius: 10px;
     background: #eef2ff;
     color: #3730a3;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
-.syncBanner span {
-    color: #22c55e;
+.dotOnline,
+.dotOffline {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.dotOnline {
+    background: #22c55e;
+}
+
+.dotOffline {
+    background: #f59e0b;
+}
+
+.lastEditor {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 700;
+    color: #4f46e5;
+}
+
+.reconnectButton {
+    padding: 4px 10px;
+    border: 1px solid #4f46e5;
+    border-radius: 6px;
+    background: #fff;
+    color: #4f46e5;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.reconnectButton:hover {
+    background: #4f46e5;
+    color: #fff;
 }
 
 .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 290px;
-    gap: 18px;
-    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    min-height: 540px;
 }
 
 .editorPanel {
     display: flex;
     flex-direction: column;
-    min-height: 480px;
+    min-height: 540px;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid #2b2d47;
-    background: #17182d;
+    background: #1e1e1e;
 }
 
 .editorToolbar {
@@ -237,39 +292,167 @@
     font-weight: 600;
 }
 
-.codeArea {
+.monacoContainer {
     flex: 1;
-    width: 100%;
-    min-height: 420px;
-    padding: 18px;
-    border: 0;
-    outline: none;
-    resize: vertical;
-    background: #17182d;
-    color: #e2e8f0;
-    font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+    min-height: 480px;
+}
+
+.editorLoading {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: #cbd5e1;
     font-size: 13px;
-    line-height: 1.7;
-    tab-size: 2;
 }
 
 .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-}
-
-.sideCard {
     background: #fff;
     border: 1px solid #e7eaf2;
     border-radius: 14px;
-    padding: 18px;
+    overflow: hidden;
+    max-height: 540px;
 }
 
-.sideCard h3 {
-    margin: 0 0 14px;
-    font-size: 14px;
+.sideTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #e7eaf2;
+    background: #f8fafc;
+}
+
+.sideTabs button {
+    border: 0;
+    background: transparent;
+    padding: 12px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+}
+
+.sideTabs .activeTab {
+    color: #4f46e5;
+    background: #fff;
+    border-bottom-color: #4f46e5;
+}
+
+.chatPanel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.chatMessages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.emptyText {
+    margin: auto;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    padding: 20px;
+}
+
+.chatBubble {
+    background: #f1f5f9;
+    border-radius: 10px;
+    padding: 9px 11px;
+    align-self: flex-start;
+    max-width: 90%;
+}
+
+.chatBubbleSelf {
+    background: #eef2ff;
+    align-self: flex-end;
+}
+
+.chatMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.chatMeta strong {
+    font-size: 11px;
+    color: #334155;
+}
+
+.chatMeta span {
+    font-size: 9px;
+    color: #94a3b8;
+}
+
+.chatBubble p {
+    margin: 0;
+    font-size: 12px;
     color: #1e293b;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.chatForm {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px 4px;
+    border-top: 1px solid #e7eaf2;
+}
+
+.chatForm input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 12px;
+    outline: none;
+}
+
+.chatForm input:focus {
+    border-color: #6366f1;
+}
+
+.chatForm button {
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.chatForm button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.chatCount {
+    padding: 2px 12px 8px;
+    text-align: right;
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.sideCard {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
 }
 
 .memberList {
@@ -288,8 +471,9 @@
 }
 
 .memberAvatar {
-    width: 34px;
-    height: 34px;
+    position: relative;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     background: #eef2ff;
     color: #4f46e5;
@@ -297,7 +481,6 @@
     place-items: center;
     font-size: 12px;
     font-weight: 800;
-    overflow: hidden;
     flex-shrink: 0;
 }
 
@@ -305,6 +488,26 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 10px;
+}
+
+.presenceOnline,
+.presenceOffline {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+}
+
+.presenceOnline {
+    background: #22c55e;
+}
+
+.presenceOffline {
+    background: #cbd5e1;
 }
 
 .memberInfo {
@@ -333,23 +536,6 @@
     font-weight: 700;
 }
 
-.infoRow {
-    display: flex;
-    justify-content: space-between;
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: #64748b;
-}
-
-.infoRow:last-child {
-    margin-bottom: 0;
-}
-
-.infoRow strong {
-    color: #1e293b;
-    text-transform: capitalize;
-}
-
 .stateCard {
     background: #fff;
     border: 1px solid #e7eaf2;
@@ -359,8 +545,66 @@
     color: #475569;
 }
 
-@media (max-width: 900px) {
+.modalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #17162c85;
+    backdrop-filter: blur(4px);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.modal {
+    width: min(100%, 440px);
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 70px #0f172a40;
+}
+
+.modal h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.field input,
+.field textarea,
+.field select {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.modalActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+@media (max-width: 960px) {
     .grid {
         grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        max-height: 420px;
     }
 }

@@ -1,20 +1,39 @@
-
+// React hook used to store form values, error messages, and UI flags.
 import { useState } from "react";
+// React Router hooks to read the current URL (`/login` vs `/register`) and redirect after auth.
 import { useLocation, useNavigate } from "react-router-dom";
+// Scoped CSS Module styles so class names do not collide with other pages.
 import styles from "./Auth.module.css";
+// Custom hook that gives access to login() and register() from AuthProvider.
 import { useAuth } from "./AuthProvider";
 
+// Basic email validation pattern: text + "@" + domain + "." + extension (with no spaces).
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Combined Login and Sign Up page component.
+ * Displays the YUKTI branding/illustration on the left and the authentication form on the right.
+ * The active mode (Login vs Sign Up) is derived directly from the URL (`/login` or `/register`).
+ */
 function Auth() {
+    // Provides the current URL path and optional `location.state.from` saved by ProtectedRoute.
     const location = useLocation();
+    // Function used to navigate programmatically to another route.
     const navigate = useNavigate();
+    // Auth actions that call the backend and update global user state.
     const { login, register } = useAuth();
 
+    // Derive the active mode from the URL instead of duplicating it in separate state.
+    // Visiting `/register` shows Sign Up; any other auth route shows Login.
     const isLogin = location.pathname !== "/register";
+
+    // Controls whether the password input shows dots (`password`) or plain text (`text`).
     const [showPassword, setShowPassword] = useState(false);
+    // Disables the submit button while an API request is running to prevent duplicate submissions.
     const [submitting, setSubmitting] = useState(false);
+    // Stores validation or backend error text shown inside the red error banner.
     const [errorMessage, setErrorMessage] = useState("");
+    // Single state object holding all controlled input values for both Login and Sign Up forms.
     const [formData, setFormData] = useState({
         fullName: "",
         username: "",
@@ -23,19 +42,36 @@ function Auth() {
         confirmPassword: "",
     });
 
+    /**
+     * Switches between the Login and Sign Up tabs by updating the URL.
+     *
+     * @param {"login"|"signup"} tab - Tab selected by the user.
+     */
     const switchTab = (tab) => {
+        // Clear any previous error so stale messages do not carry over across tabs.
         setErrorMessage("");
+        // Use `replace: true` so toggling tabs does not fill the browser Back button history.
         navigate(tab === "signup" ? "/register" : "/login", { replace: true });
     };
 
+    /**
+     * Validates form inputs and submits credentials to the backend via AuthProvider.
+     * On success, redirects the user back to the page they originally tried to visit (or `/`).
+     *
+     * @param {React.FormEvent<HTMLFormElement>} e - Form submit event.
+     */
     const handleSubmit = async (e) => {
+        // Stop the browser's default full-page reload on form submit.
         e.preventDefault();
         setErrorMessage("");
 
+        // Remove accidental leading or trailing whitespace before validating and sending.
         const trimmedEmail = formData.email.trim();
         const trimmedFullName = formData.fullName.trim();
         const trimmedUsername = formData.username.trim();
 
+        // Client-side checks give instant feedback before making a network call.
+        // The backend repeats all of these validations for security.
         if (!EMAIL_REGEX.test(trimmedEmail)) {
             setErrorMessage("Please enter a valid email address.");
             return;
@@ -57,14 +93,18 @@ function Auth() {
             return;
         }
 
+        // Lock the submit button while waiting for the backend response.
         setSubmitting(true);
         try {
             if (isLogin) {
+                // Calls POST /api/users/login through AuthProvider.
                 await login({
                     email: trimmedEmail,
                     password: formData.password,
                 });
             } else {
+                // Calls POST /api/users/register through AuthProvider.
+                // Note: the backend expects the key `userName` (camelCase).
                 await register({
                     fullName: trimmedFullName,
                     userName: trimmedUsername,
@@ -73,21 +113,25 @@ function Auth() {
                 });
             }
 
+            // If ProtectedRoute redirected the user here from a specific page (e.g. `/coding-rooms/123`),
+            // send them back to that exact page; otherwise go to the Dashboard (`/`).
             const redirectTo = location.state?.from?.pathname || "/";
             navigate(redirectTo, { replace: true });
         } catch (error) {
+            // Show the backend's error message when available, or a safe fallback message.
             setErrorMessage(
                 error.response?.data?.message ||
                     "Something went wrong. Please try again."
             );
         } finally {
+            // Always re-enable the submit button whether login/signup succeeded or failed.
             setSubmitting(false);
         }
     };
 
     return (
         <div className={styles.authPage}>
-            {/* LEFT SIDE */}
+            {/* LEFT SIDE: Branding, CSS coding illustration, and platform feature highlights */}
             <section className={styles.leftPanel}>
                 <div className={styles.brand}>
                     <span className={styles.brandIcon}>&lt;/&gt;</span>
@@ -100,7 +144,7 @@ function Auth() {
                     for College Students
                 </p>
 
-                {/* Coding illustration built with CSS */}
+                {/* Decorative coding illustration built purely with HTML elements and CSS */}
                 <div className={styles.illustration}>
                     <div className={styles.windowGlow}></div>
 
@@ -146,7 +190,7 @@ function Auth() {
                     <div className={styles.plant}>🪴</div>
                 </div>
 
-                {/* Features */}
+                {/* Summary cards highlighting the main YUKTI modules */}
                 <div className={styles.features}>
                     <div className={styles.feature}>
                         <span>♧</span>
@@ -174,9 +218,10 @@ function Auth() {
                 </div>
             </section>
 
-            {/* RIGHT SIDE */}
+            {/* RIGHT SIDE: Tab switcher and Login / Sign Up form card */}
             <section className={styles.rightPanel}>
                 <div className={styles.authCard}>
+                    {/* Mode switcher buttons synced with `/register` and `/login` */}
                     <div className={styles.tabs}>
 
                         <button
@@ -207,12 +252,16 @@ function Auth() {
                         </p>
                     </div>
 
+                    {/* Authentication form: calls handleSubmit when the user clicks Submit or presses Enter */}
                     <form onSubmit={handleSubmit} className={styles.form}>
+                        {/* Inline error banner displayed with role="alert" for screen-reader accessibility */}
                         {errorMessage && (
                             <div className={styles.errorBanner} role="alert">
                                 {errorMessage}
                             </div>
                         )}
+
+                        {/* Full Name and Username inputs are only needed when creating a new account */}
                         {!isLogin && (
                             <>
                                 <label>Full Name</label>
@@ -259,6 +308,7 @@ function Auth() {
                                 required
                             />
 
+                            {/* type="button" ensures clicking the eye icon does not submit the form */}
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
@@ -268,6 +318,7 @@ function Auth() {
                             </button>
                         </div>
 
+                        {/* Confirm Password input only appears on the Sign Up form */}
                         {!isLogin && (
                             <>
                                 <label>Confirm Password</label>
@@ -283,6 +334,7 @@ function Auth() {
                             </>
                         )}
 
+                        {/* Login-only helper options (placeholders for future backend features) */}
                         {isLogin && (
                             <div className={styles.formOptions}>
                                 <label className={styles.remember}>
@@ -300,6 +352,7 @@ function Auth() {
                             className={styles.submitButton}
                             disabled={submitting}
                         >
+                            {/* Update button text while waiting for the API request */}
                             {submitting
                                 ? isLogin
                                     ? "Logging in..."
@@ -311,6 +364,7 @@ function Auth() {
                         </button>
                     </form>
 
+                    {/* Divider and social OAuth UI buttons (not connected to backend OAuth yet) */}
                     <div className={styles.divider}>
                         <span></span>
                         <p>or continue with</p>
@@ -329,6 +383,7 @@ function Auth() {
                         </button>
                     </div>
 
+                    {/* Footer link toggling between Login and Sign Up */}
                     <p className={styles.switchText}>
                         {isLogin ? "Don't have an account?" : "Already have an account?"}
                         <button

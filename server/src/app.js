@@ -5,6 +5,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import ApiError from "./utils/apiErrorHandling.js";
+import { isOriginAllowed } from "./config/cors.js";
 import userRoute from "./routes/user.route.js";
 import roomRoute from "./routes/room.route.js";
 
@@ -22,35 +23,18 @@ app.use(
     })
 );
 
-// Build allowed CORS origins from environment + local dev defaults
-const envOrigins = (process.env.CLIENT_URL || "")
-    .split(",")
-    .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
-
-const defaultOrigins = [
-    "http://localhost:5173",
-    "https://yukti-o5d6-lh8fi94xs-rahul143775s-projects.vercel.app",
-];
-
-const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
-
 app.use(
     cors({
         origin(origin, callback) {
-            if (!origin) {
-                return callback(null, true);
-            }
+                if (isOriginAllowed(origin)) {
+                    return callback(null, true);
+                }
 
-            if (allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
-
-            return callback(new ApiError(403, "Origin not allowed by CORS"));
-        },
-        credentials: true,
-        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization"],
+                return callback(new ApiError(403, "Origin not allowed by CORS"));
+            },
+            credentials: true,
+                methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                    allowedHeaders: ["Content-Type", "Authorization"],
     })
 );
 

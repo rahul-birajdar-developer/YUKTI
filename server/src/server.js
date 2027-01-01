@@ -4,6 +4,7 @@ import dns from "node:dns";
 import mongoose from "mongoose";
 import app from "./app.js";
 import connectDataBase from "./db/dbconnect.js";
+import { initializeSocketServer } from "./sockets/room.socket.js";
 
 // Local DNS workaround for MongoDB Atlas SRV lookup in development only.
 // Automatically disabled in production or when USE_CUSTOM_DNS=false.
@@ -16,13 +17,15 @@ if (
 
 const PORT = Number(process.env.PORT) || 8000;
 const httpServer = http.createServer(app);
+const io = initializeSocketServer(httpServer);
 
 const shutdown = (signal) => {
     console.log(`${signal} received. Shutting down gracefully...`);
+    io.close();
     httpServer.close(async () => {
         try {
             await mongoose.connection.close();
-            console.log("HTTP server and MongoDB connection closed.");
+            console.log("HTTP server, Socket.IO, and MongoDB connection closed.");
             process.exit(0);
         } catch (error) {
             console.error("Error during shutdown:", error.message);
